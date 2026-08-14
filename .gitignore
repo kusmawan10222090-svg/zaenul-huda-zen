@@ -1,0 +1,15 @@
+/vendor/
+/node_modules/
+/.env
+/.env.backup
+/.env.production
+.phpunit.result.cache
+
+/storage/app/*
+/storage/framework/*
+/storage/logs/*
+/storage/*.key
+
+/public/storage/bukti_transfer/*
+
+/bootstrap/cache/*.php
