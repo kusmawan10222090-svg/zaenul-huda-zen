@@ -36,7 +36,7 @@ class DashboardAdminController extends Controller
                             $q->where('status_berkas', 'revisi')
                               ->orWhere('status_administrasi', 'perbaikan');
                            })->count(),
-            'sudah_scan' => CalonSantri::whereRaw("status_kartu = 'sudah' OR status = 'sudah_scan' OR tgl_scan IS NOT NULL")->count(),
+            'sudah_scan' => CalonSantri::whereRaw("status_kartu = 'sudah' OR tgl_scan IS NOT NULL")->count(),
         ];
 
         return view('promie.admin-dashboard', compact('all_santri', 'statistik'));
@@ -83,7 +83,6 @@ class DashboardAdminController extends Controller
             if ($peserta->status_kartu !== 'sudah') {
                 // Update status verifikasi & catat jam scan realtime WIB
                 $peserta->status_kartu      = 'sudah';
-                $peserta->status            = 'sudah_scan';
                 $peserta->status_verifikasi = 'terverifikasi';
                 
                 // Gunakan format() langsung untuk memastikan string jam tepat (HH:mm:ss)
@@ -124,13 +123,11 @@ class DashboardAdminController extends Controller
         if ($statusInput === 'sudah') {
             $waktuSekarang              = Carbon::now('Asia/Jakarta');
             $santri->status_kartu       = 'sudah';
-            $santri->status             = 'sudah_scan';
             $santri->status_verifikasi  = 'terverifikasi';
             $santri->tgl_scan           = $waktuSekarang->toDateString();
             $santri->jam_scan           = $waktuSekarang->toTimeString();
         } else {
             $santri->status_kartu       = 'belum';
-            $santri->status             = 'pending';
             $santri->status_verifikasi  = 'belum verifikasi';
             $santri->tgl_scan           = null;
             $santri->jam_scan           = null;
@@ -145,8 +142,10 @@ class DashboardAdminController extends Controller
     {
         $search = $request->input('search');
         $peserta = null;
+        $hasilScan = false;
 
         if ($search) {
+            $hasilScan = true;
             $numericId = (int) preg_replace('/[^0-9]/', '', $search); 
             $cleanId = ltrim(substr($search, -4), '0');
 
@@ -158,6 +157,18 @@ class DashboardAdminController extends Controller
                          ->first();
         } else {
             $peserta = CalonSantri::orderBy('id', 'desc')->first();
+        }
+
+        if ($hasilScan && $peserta && $peserta->status_kartu !== 'sudah') {
+            $waktuSekarang = Carbon::now('Asia/Jakarta');
+
+            $peserta->status_kartu = 'sudah';
+            $peserta->status_verifikasi = 'terverifikasi';
+            $peserta->tgl_scan = $waktuSekarang->toDateString();
+            $peserta->jam_scan = $waktuSekarang->toTimeString();
+            $peserta->save();
+
+            session()->flash('success', 'Kartu peserta <strong>' . e($peserta->nama) . '</strong> berhasil diverifikasi pada <strong>' . $waktuSekarang->format('d-m-Y H:i') . ' WIB</strong>.');
         }
 
         return view('promie.verifikasi-kartu', compact('peserta', 'search'));
@@ -321,15 +332,66 @@ class DashboardAdminController extends Controller
 
     public function santriDashboard()
     {
-        $santri = CalonSantri::find(session('santri_id'));
+        $santri = CalonSantri::with('pembayaran')->find(session('santri_id'));
 
         if (!$santri) {
             return redirect('/santri/formulir')->with('info', 'Silakan lengkapi formulir pendaftaran santri terlebih dahulu.');
         }
 
-        $isButuhRevisi = (strtolower($santri->status_berkas ?? '') === 'revisi') 
-                         || (strtolower($santri->status_administrasi ?? '') === 'perbaikan') 
-                         || (!empty($santri->catatan_revisi));
+        $nikSekarang = $santri->nomor_nik ?? '';
+        $statusPendaftaran = (empty($nikSekarang) || $nikSekarang === '-' || $nikSekarang === '0000000000000000')
+            ? 'baru'
+            : strtolower($santri->status ?? 'pending');
+
+        $statusBerkas = strtolower($santri->status_berkas ?? '');
+        $statusAdmin = strtolower($santri->status_administrasi ?? 'menunggu');
+        $statusQuran = strtolower($santri->status_tes_quran ?? 'menunggu');
+        $statusWawancara = strtolower($santri->status_tes_wawancara ?? 'menunggu');
+        $statusKitab = strtolower($santri->status_tes_kitab ?? 'menunggu');
+        $statusSeleksi = strtolower($santri->status_seleksi ?? '');
+        $statusDaftarUlang = strtolower($santri->status_daftar_ulang ?? '');
+        $statusKartu = strtolower($santri->status_kartu ?? '');
+        $pembayaran = $santri->pembayaran;
+        $statusBayar = strtolower($pembayaran->status_pembayaran ?? $santri->status_pembayaran ?? $santri->status_bayar ?? '');
+
+        $isPindahan = strtolower($santri->status_santri ?? '') === 'pindahan' || !empty($santri->nama_pesantren_asal);
+        $isButuhRevisi = in_array($statusPendaftaran, ['ditolak', 'revisi'], true)
+                         || in_array($statusBerkas, ['revisi', 'ditolak'], true)
+                         || in_array($statusAdmin, ['perbaikan', 'ditolak', 'tidak_lulus'], true)
+                         || !empty($santri->catatan_revisi);
+
+        $isBerkasDisetujui = in_array($statusPendaftaran, ['disetujui', 'diterima', 'terdaftar'], true)
+                             || in_array($statusBerkas, ['valid', 'lulus'], true)
+                             || $statusAdmin === 'lulus';
+        $bolehCetakKartu = $isBerkasDisetujui;
+
+        $step2Status = (!empty($santri->tempat_lahir) && $santri->tempat_lahir !== '-') ? 'success' : 'default';
+        $step3Status = $isBerkasDisetujui ? 'success' : ($isButuhRevisi ? 'danger' : ($step2Status === 'success' ? 'warning' : 'default'));
+        $step4Status = in_array($statusBayar, ['lunas', 'selesai', 'valid', 'diterima'], true)
+            ? 'success'
+            : (in_array($statusBayar, ['belum lunas', 'sebagian', 'cicilan', 'belum_lunas', 'proses', 'menunggu konfirmasi', 'belum setuju'], true) ? 'warning' : 'default');
+
+        $sudahScanKartu = $statusKartu === 'sudah' || !empty($santri->tgl_scan);
+        $step5Status = ($sudahScanKartu || in_array($statusDaftarUlang, ['lunas', 'selesai', 'diterima'], true))
+            ? 'success'
+            : (in_array($statusDaftarUlang, ['proses', 'menunggu'], true) || $step4Status === 'success' ? 'warning' : 'default');
+
+        $isLulusUjian = $statusAdmin === 'lulus'
+                        && $statusQuran === 'lulus'
+                        && $statusWawancara === 'lulus'
+                        && (!$isPindahan || $statusKitab === 'lulus');
+        $step6Status = ($isLulusUjian || in_array($statusSeleksi, ['lulus', 'selesai', 'diterima'], true))
+            ? 'success'
+            : (in_array($statusSeleksi, ['proses', 'ujian', 'jadwal'], true) || $step5Status === 'success' ? 'warning' : 'default');
+
+        $steps = [
+            1 => ['title' => 'Verifikasi Akun', 'desc' => 'Akun pendaftaran berhasil dibuat dan aktif.', 'status' => 'success', 'label' => 'Selesai'],
+            2 => ['title' => 'Pengisian Formulir', 'desc' => 'Melengkapi data diri dan dokumen pendukung.', 'status' => $step2Status, 'label' => $step2Status === 'success' ? 'Selesai' : 'Belum'],
+            3 => ['title' => 'Verifikasi Berkas', 'desc' => 'Pemeriksaan kelayakan dokumen pendaftaran, KK, dan biodata.', 'status' => $step3Status, 'label' => $step3Status === 'success' ? 'Selesai' : ($step3Status === 'danger' ? 'Revisi' : ($step3Status === 'warning' ? 'Proses' : 'Belum'))],
+            4 => ['title' => 'Status Pembayaran', 'desc' => 'Status pembayaran calon santri.', 'status' => $step4Status, 'label' => $step4Status === 'success' ? 'Selesai' : ($step4Status === 'warning' ? 'Proses' : 'Belum')],
+            5 => ['title' => 'Daftar Ulang', 'desc' => 'Scan kartu peserta dan penyelesaian administrasi asrama.', 'status' => $step5Status, 'label' => $step5Status === 'success' ? 'Selesai' : ($step5Status === 'warning' ? 'Proses' : 'Belum')],
+            6 => ['title' => 'Tes Calon Santri', 'desc' => 'Ujian kelancaran Al-Qur\'an, wawancara, dan seleksi kitab.', 'status' => $step6Status, 'label' => $step6Status === 'success' ? 'Selesai' : ($step6Status === 'warning' ? 'Proses' : 'Belum')],
+        ];
 
         $status_saklar = DB::table('settings')->where('key', 'status_pengumuman')->value('value') ?? 'tutup';
 
@@ -339,7 +401,16 @@ class DashboardAdminController extends Controller
         ];
         $setting = (object) array_merge($default_settings, $settings_raw);
 
-        return view('promie.dashboard-calon-santri', compact('santri', 'status_saklar', 'setting', 'isButuhRevisi'));
+        return view('promie.dashboard-calon-santri', compact(
+            'santri',
+            'pembayaran',
+            'status_saklar',
+            'setting',
+            'isButuhRevisi',
+            'statusPendaftaran',
+            'bolehCetakKartu',
+            'steps'
+        ));
     }
 
     // =========================================================================
@@ -590,7 +661,7 @@ class DashboardAdminController extends Controller
                                 $q->where('status_berkas', 'revisi')
                                   ->orWhere('status_administrasi', 'perbaikan');
                            })->count(),
-            'sudah_scan' => CalonSantri::whereRaw("status_kartu = 'sudah' OR status = 'sudah_scan' OR tgl_scan IS NOT NULL")->count(),
+            'sudah_scan' => CalonSantri::whereRaw("status_kartu = 'sudah' OR tgl_scan IS NOT NULL")->count(),
         ];
 
         // 2. Filter berdasarkan parameter status yang dikirim dari URL
@@ -604,7 +675,7 @@ class DashboardAdminController extends Controller
                   ->orWhere('status_administrasi', 'perbaikan');
             });
         } elseif ($status == 'sudah_scan') {
-            $query->whereRaw("status_kartu = 'sudah' OR status = 'sudah_scan' OR tgl_scan IS NOT NULL");
+            $query->whereRaw("status_kartu = 'sudah' OR tgl_scan IS NOT NULL");
         } 
 
         $santris = $query->orderBy('tgl_scan', 'desc')
@@ -621,7 +692,45 @@ class DashboardAdminController extends Controller
 
 public function updateAdministrasi(Request $request, $id)
 {
+$request->merge([
+        'tanggal_bayar_hari'  => str_replace(['.', ','], '', $request->input('tanggal_bayar_hari')),
+        'tanggal_bayar_bulan' => str_replace(['.', ','], '', $request->input('tanggal_bayar_bulan')),
+        'tanggal_bayar_tahun' => str_replace(['.', ','], '', $request->input('tanggal_bayar_tahun')),
+    ]);
+
     $santri = CalonSantri::findOrFail($id);
+
+    // 2. VALIDASI DENGAN ATURAN YANG BENAR (Jangan taruh str_replace di sini)
+    $request->validate([
+        'tanggal_bayar_hari'  => 'nullable|digits_between:1,2',
+        'tanggal_bayar_bulan' => 'nullable|digits_between:1,2',
+        'tanggal_bayar_tahun' => 'nullable|digits:4',
+    ]);
+
+    $tanggalBayar = null;
+    $hariBayar = $request->input('tanggal_bayar_hari');
+    $bulanBayar = $request->input('tanggal_bayar_bulan');
+    $tahunBayar = $request->input('tanggal_bayar_tahun');
+    $adaTanggalBayar = $hariBayar || $bulanBayar || $tahunBayar;
+
+    if ($adaTanggalBayar) {
+        $hariBayar = str_pad((string) $hariBayar, 2, '0', STR_PAD_LEFT);
+        $bulanBayar = str_pad((string) $bulanBayar, 2, '0', STR_PAD_LEFT);
+        $tanggalInput = "{$hariBayar}-{$bulanBayar}-{$tahunBayar}";
+
+        try {
+            $tanggal = Carbon::createFromFormat('d-m-Y', $tanggalInput);
+            $tanggalBayar = $tanggal->format('d-m-Y') === $tanggalInput ? $tanggal->format('Y-m-d') : null;
+        } catch (\Exception $e) {
+            $tanggalBayar = null;
+        }
+
+        if (!$tanggalBayar) {
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['tanggal_bayar' => 'Tanggal pembayaran tidak valid. Isi tanggal, bulan, dan tahun dengan benar.']);
+        }
+    }
 
     // Helper untuk membersihkan format Rp/titik dan menangani nilai kosong/null
     $cleanNumber = function ($val) {
@@ -634,40 +743,34 @@ public function updateAdministrasi(Request $request, $id)
     // Ambil input status dan nominal masing-masing komponen
     $items = [
         'pendaftaran' => ['status' => $request->input('status_pendaftaran'), 'nominal' => $cleanNumber($request->input('nominal_pendaftaran'))],
-        'syahriah'     => ['status' => $request->input('status_syahriah'), 'nominal' => $cleanNumber($request->input('nominal_syahriah'))],
-        'meja'         => ['status' => $request->input('status_meja'), 'nominal' => $cleanNumber($request->input('nominal_meja'))],
-        'kitab'        => ['status' => $request->input('status_kitab'), 'nominal' => $cleanNumber($request->input('nominal_kitab'))],
-        'jas'          => ['status' => $request->input('status_jas'), 'nominal' => $cleanNumber($request->input('nominal_jas'))],
-        'infaq'        => ['status' => $request->input('status_infaq'), 'nominal' => $cleanNumber($request->input('nominal_infaq'))],
-        'lemari'       => ['status' => $request->input('status_lemari'), 'nominal' => $cleanNumber($request->input('nominal_lemari'))],
-        'kasur'        => ['status' => $request->input('status_kasur'), 'nominal' => $cleanNumber($request->input('nominal_kasur'))],
+        'syahriah'    => ['status' => $request->input('status_syahriah'), 'nominal' => $cleanNumber($request->input('nominal_syahriah'))],
+        'meja'        => ['status' => $request->input('status_meja'), 'nominal' => $cleanNumber($request->input('nominal_meja'))],
+        'kitab'       => ['status' => $request->input('status_kitab'), 'nominal' => $cleanNumber($request->input('nominal_kitab'))],
+        'jas'         => ['status' => $request->input('status_jas'), 'nominal' => $cleanNumber($request->input('nominal_jas'))],
+        'infaq'       => ['status' => $request->input('status_infaq'), 'nominal' => $cleanNumber($request->input('nominal_infaq'))],
+        'lemari'      => ['status' => $request->input('status_lemari'), 'nominal' => $cleanNumber($request->input('nominal_lemari'))],
+        'kasur'       => ['status' => $request->input('status_kasur'), 'nominal' => $cleanNumber($request->input('nominal_kasur'))],
     ];
 
-    // Simpan ke object santri dan hitung otomatis total yang sudah dibayar berdasarkan status "Lunas"
     $totalSudahDibayar = 0;
 
     foreach ($items as $key => $data) {
         $santri->{"status_{$key}"} = $data['status'];
         $santri->{"nominal_{$key}"} = $data['nominal'];
 
-        // Jika statusnya Lunas, otomatis tambahkan nominalnya ke jumlah yang sudah dibayar
         if ($data['status'] === 'Lunas') {
             $totalSudahDibayar += $data['nominal'];
         }
     }
 
-    // Opsi: Jika admin menginput manual jumlah yang sudah dibayar di form, Anda bisa beri prioritas inputan, 
-    // tapi jika kosong/ingin sinkron otomatis dengan status "Lunas", gunakan hasil hitung di atas.
     $inputDibayar = $cleanNumber($request->input('jumlah_sudah_dibayar'));
-    
-    // Jika inputan dari form admin diisi (tidak 0), gunakan inputan admin. 
-    // Tapi jika ingin murni otomatis mengikuti status "Lunas", gunakan $totalSudahDibayar.
-    // Di sini kita pakai logika: jika total lunas > 0, sinkronkan atau ikuti inputan admin.
     $santri->jumlah_sudah_dibayar = $inputDibayar > 0 ? $inputDibayar : $totalSudahDibayar;
+    $santri->tanggal_bayar = $tanggalBayar;
 
     $santri->save();
 
     return redirect()->back()->with('sukses', '✨ Rincian administrasi pembayaran berhasil diperbarui!');
 }
+
 
 }

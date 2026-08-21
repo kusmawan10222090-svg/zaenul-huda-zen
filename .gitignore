@@ -13,3 +13,6 @@
 /public/storage/bukti_transfer/*
 
 /bootstrap/cache/*.php
+
+.vscode/
+public/uploads/

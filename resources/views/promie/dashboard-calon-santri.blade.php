@@ -331,6 +331,37 @@
                 line-height: 1.35;
                 font-size: 0.56rem !important;
             }
+
+            .dashboard-content .card-body > .row.align-items-center {
+                align-items: flex-start !important;
+                margin-bottom: 9px !important;
+                padding-bottom: 8px;
+                border-bottom: 1px dashed #edf0e8;
+            }
+            .dashboard-content .card-body > .row.align-items-center:last-child {
+                border-bottom: 0;
+                margin-bottom: 0 !important;
+                padding-bottom: 0;
+            }
+            .dashboard-content .card-body > .row.align-items-center > .col-5,
+            .dashboard-content .card-body > .row.align-items-center > .col-auto,
+            .dashboard-content .card-body > .row.align-items-center > .col {
+                flex: 0 0 100%;
+                max-width: 100%;
+                width: 100%;
+            }
+            .dashboard-content .card-body > .row.align-items-center > .col-5 {
+                font-size: 0.62rem;
+                margin-bottom: 2px;
+            }
+            .dashboard-content .card-body > .row.align-items-center > .col-auto {
+                display: none;
+            }
+            .dashboard-content .card-body > .row.align-items-center > .col {
+                font-size: 0.72rem;
+                line-height: 1.3;
+                overflow-wrap: anywhere;
+            }
         }
 
         @media (max-width: 380px) {
@@ -341,6 +372,7 @@
             .timeline-step-badge .badge { font-size: 0.49rem !important; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
 </head>
 <body>
 
@@ -456,7 +488,7 @@
                 <div class="help-box">
                     <h6><i class="bi bi-headset text-warning me-1"></i> Butuh Bantuan?</h6>
                     <p>Hubungi panitia jika mengalami kendala sistem</p>
-                    <a href="https://wa.me/628123456789" target="_blank" class="btn-wa">
+                    <a href="https://wa.me/628587137204" target="_blank" class="btn-wa">
                         <i class="bi bi-whatsapp"></i> Chat Panitia
                     </a>
                 </div>
@@ -768,7 +800,7 @@
                 Admin meminta perbaikan, silakan buka formulir perbaikan untuk mengirim ulang data.
             </p>
             
-            <a href="{{ url('/santri/perbaikan/' . $santri->id) }}" class="btn btn-danger btn-sm px-3 fw-bold rounded-pill shadow-sm">
+            <a href="{{ route('santri.dashboard', ['page' => 'perbaikan-berkas']) }}" class="btn btn-danger btn-sm px-3 fw-bold rounded-pill shadow-sm">
             <i class="bi bi-pencil-square"></i> Buka Formulir Perbaikan
             </a>
         </div>
@@ -791,6 +823,8 @@
         $statusBayar  = strtolower($santri->status_pembayaran ?? $santri->status_bayar ?? '');
         $statusSeleksi = strtolower($santri->status_seleksi ?? '');
         $statusDaftarUlang = strtolower($santri->status_daftar_ulang ?? '');
+        $statusKartu = strtolower($santri->status_kartu ?? '');
+        $sudahScanKartu = $statusKartu === 'sudah' || !empty($santri->tgl_scan);
 
         $totalTagihan  = $santri->total_tagihan ?? 0; 
         $jumlahDibayar = $santri->jumlah_sudah_dibayar ?? ($pembayaran->jumlah ?? 0);
@@ -827,17 +861,17 @@
         $step4Label  = 'Belum';
     }
 
-        if (in_array($statusSeleksi, ['lulus', 'selesai', 'diterima'])) {
+        if ($sudahScanKartu || in_array($statusDaftarUlang, ['lunas', 'selesai', 'diterima'])) {
             $step5Status = 'success'; $step5Label  = 'Selesai';
-        } elseif (in_array($statusSeleksi, ['proses', 'ujian', 'jadwal']) || $step4Status === 'success') {
+        } elseif (in_array($statusDaftarUlang, ['proses', 'menunggu']) || $step4Status === 'success') {
             $step5Status = 'warning'; $step5Label  = 'Proses';
         } else {
             $step5Status = 'default'; $step5Label  = 'Belum';
         }
 
-        if (in_array($statusDaftarUlang, ['lunas', 'selesai', 'diterima'])) {
+        if (in_array($statusSeleksi, ['lulus', 'selesai', 'diterima'])) {
             $step6Status = 'success'; $step6Label  = 'Selesai';
-        } elseif (in_array($statusDaftarUlang, ['proses', 'menunggu']) || $step5Status === 'success') {
+        } elseif (in_array($statusSeleksi, ['proses', 'ujian', 'jadwal']) || $step5Status === 'success') {
             $step6Status = 'warning'; $step6Label  = 'Proses';
         } else {
             $step6Status = 'default'; $step6Label  = 'Belum';
@@ -848,8 +882,8 @@
             2 => ['title' => 'Pengisian Formulir', 'desc' => 'Melengkapi data diri dan dokumen pendukung.', 'status' => $step2Status, 'label' => $step2Label],
             3 => ['title' => 'Verifikasi Berkas', 'desc' => 'Pemeriksaan kelayakan dokumen pendaftaran, KK, dan biodata.', 'status' => $step3Status, 'label' => $step3Label],
             4 => ['title' => 'Status Pembayaran ', 'desc' => 'Status pembayaran calon santri.', 'status' => $step4Status, 'label' => $step4Label],
-            5 => ['title' => 'Daftar Ulang', 'desc' => 'Penyelesaian administrasi asrama.', 'status' => $step6Status, 'label' => $step6Label],
-            6 => ['title' => 'Seleksi Calon Santri', 'desc' => 'Ujian kelancaran Al-Qur\'an, wawancara, dan seleksi kitab.', 'status' => $step5Status, 'label' => $step5Label],
+            5 => ['title' => 'Daftar Ulang', 'desc' => 'Melakukan scan kartu peserta dan penyelesaian administrasi asrama.', 'status' => $step5Status, 'label' => $step5Label],
+            6 => ['title' => 'Tes Calon Santri', 'desc' => 'Ujian kelancaran Al-Qur\'an, dan seleksi kitab.', 'status' => $step6Status, 'label' => $step6Label],
            
         ];
     @endphp
@@ -898,10 +932,10 @@
     </h6>
     <p>Hubungi panitia jika mengalami kendala sistem</p>
     <div class="mobile-help-actions">
-        <a href="https://wa.me/628123456789" target="_blank" class="btn-wa">
+        <a href="https://wa.me/628587137204" target="_blank" class="btn-wa">
             <i class="bi bi-whatsapp"></i> Chat Panitia
         </a>
-        <a href="tel:+628123456789" class="btn-call" aria-label="Telepon panitia">
+        <a href="tel:+628587137204" class="btn-call" aria-label="Telepon panitia">
             <i class="bi bi-telephone"></i>
         </a>
     </div>

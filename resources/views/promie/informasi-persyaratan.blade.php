@@ -26,6 +26,7 @@
             box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
 </head>
 <body>
 

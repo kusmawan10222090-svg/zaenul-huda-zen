@@ -60,17 +60,20 @@ class KonfirmasiController extends Controller
             $file->storeAs('bukti_transfer', $namaFile, 'public');
         }
 
-        // Ambil file foto lama dari tabel pembayarans jika ada
+        // Ambil data pembayaran lama jika ada
         $pembayaranLama = Pembayaran::where('santri_id', $id_santri)->first();
         $fotoSimpan = $namaFile ?? ($pembayaranLama->bukti_transfer ?? null);
 
-        // 4. SIMPAN/UPDATE HANYA KE TABEL 'pembayarans'
+        // Pertahankan status pembayaran lama jika sudah ada, agar tidak otomatis mereset jadi 'belum setuju'
+        $statusPembayaranBaru = $pembayaranLama ? $pembayaranLama->status_pembayaran : 'belum setuju';
+
+        // 4. SIMPAN/UPDATE KE TABEL 'pembayarans' TANPA MERUSAK STATUS LAMA
         Pembayaran::updateOrCreate(
             ['santri_id' => $id_santri],
             [
                 'metode_pembayaran' => $metode,
                 'bukti_transfer'    => $fotoSimpan,
-                'status_pembayaran' => 'belum setuju'
+                'status_pembayaran' => $statusPembayaranBaru
             ]
         );
 
@@ -87,5 +90,26 @@ class KonfirmasiController extends Controller
         );
 
         return response()->json(['success' => true, 'message' => 'Status berhasil diperbarui!']);
+    }
+
+    // FUNGSI BARU UNTUK MENYIMPAN KEPUTUSAN ADMIN (SETUJU / REVISI) & CATATAN
+    public function simpanKeputusan(Request $request, $id)
+    {
+        // 1. Validasi input dari form admin
+        $request->validate([
+            'status' => 'required|string',
+            'catatan_admin' => 'nullable|string',
+        ]);
+
+        // 2. Cari data calon santri berdasarkan ID
+        $santri = CalonSantri::findOrFail($id);
+
+        // 3. Update status dan catatan
+        $santri->status = $request->status; // Menyimpan status (misal: 'valid' atau 'revisi')
+        $santri->catatan_admin = $request->catatan_admin;
+        $santri->save();
+
+        // 4. Arahkan kembali ke halaman daftar/tabel utama setelah tersimpan
+        return redirect()->route('admin.konfirmasi.index')->with('sukses', 'Keputusan formulir berhasil disimpan!');
     }
 }

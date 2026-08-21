@@ -17,6 +17,7 @@
         .step-line { flex-grow: 1; height: 3px; background-color: #e9ecef; margin-top: 20px; }
         .step-line.active { background-color: #198754; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
 </head>
 <body>
 

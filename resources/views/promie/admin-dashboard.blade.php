@@ -45,12 +45,6 @@
         .sidebar-brand {
             text-align: center;
         }
-        .sidebar-brand i.logo-shield {
-            color: #ffbf00; 
-            font-size: 2.6rem;
-            display: block;
-            margin-bottom: 6px;
-        }
         .sidebar-brand h5 {
             font-size: 1rem;
             font-weight: 700;
@@ -160,6 +154,7 @@
             height: 100%;
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
 </head>
 <body>
 
@@ -174,7 +169,9 @@
     <div class="sidebar">
         <div class="sidebar-menu-wrapper">
             <div class="sidebar-brand">
-                <i class="bi bi-shield-lock-fill logo-shield"></i>
+                <div class="text-center mb-2">
+                    <img src="{{ asset('uploads/images/logo.jpg') }}" alt="Logo" width="50" height="50" class="rounded-circle bg-white p-1 shadow-sm object-fit-cover">
+                </div>
                 <h5>ZAENUL HUDA ZEN</h5>
                 <p>Panel Administrasi</p>
             </div>
@@ -212,14 +209,11 @@
                 <a href="{{ route('struktur.admin') }}" class="nav-link {{ $menuActive('promie/struktur-admin') ? 'active' : '' }}">
                     <i class="bi bi-diagram-3-fill"></i> Struktur Pesantren
                 </a>
-                <a href="{{ url('/admin/kelas') }}" class="nav-link {{ $menuActive('kelas') && ! $menuActive('pembagian-kelas') ? 'active' : '' }}">
-                    <i class="bi bi-building-fill"></i> Kelas
-                </a>
                 <a href="{{ url('/admin/verifikasi-kartu') }}" class="nav-link {{ $menuActive('verifikasi-kartu') ? 'active' : '' }}">
                     <i class="bi bi-card-heading"></i> Verifikasi Kartu Peserta
                 </a>
-                <a href="{{ url('/admin/pembagian-kelas') }}" class="nav-link {{ $menuActive('pembagian-kelas') ? 'active' : '' }}">
-                    <i class="bi bi-diagram-3-fill"></i> Pembagian Kelas
+                <a href="{{ route('admin.seleksi.kelas') }}" class="nav-link {{ $menuActive('admin/seleksi-kelas') ? 'active' : '' }}">
+                    <i class="bi bi-journal-check"></i> Tes & Penempatan
                 </a>
                 <a href="{{ url('/admin/laporan-pengumuman') }}" class="nav-link {{ $menuActive('laporan-pengumuman') ? 'active' : '' }}">
                     <i class="bi bi-journal-text"></i> Laporan Pengumuman

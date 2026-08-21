@@ -13,6 +13,7 @@
         .table-container { background: white; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
         .table tbody tr { transition: background-color 0.2s ease; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
 </head>
 <body>
 

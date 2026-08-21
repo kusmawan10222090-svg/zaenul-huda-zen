@@ -24,6 +24,7 @@
             box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25);
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
 </head>
 <body class="bg-light">
 

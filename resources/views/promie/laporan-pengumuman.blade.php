@@ -35,6 +35,7 @@
             .btn, .alert { display: none !important; } /* Sembunyikan tombol (termasuk kembali & cetak) & alert saat diprint */
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
 </head>
 <body>
 

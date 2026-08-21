@@ -12,8 +12,9 @@ return new class extends Migration
             $table->id();
             $table->foreignId('santri_id')->nullable();
             $table->string('metode_pembayaran')->nullable();
+            $table->string('bukti_transfer')->nullable(); // Tambahkan baris ini
             $table->decimal('jumlah', 12, 2)->nullable();
-            $table->string('status')->default('pending');
+            $table->string('status_pembayaran')->default('belum setuju'); // Sesuaikan dengan controller
             $table->timestamps();
         });
     }

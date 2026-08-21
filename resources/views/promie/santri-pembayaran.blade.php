@@ -67,6 +67,7 @@
             border: 2px solid #343a40 !important;
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
 </head>
 <body class="m-0 p-0"> 
 

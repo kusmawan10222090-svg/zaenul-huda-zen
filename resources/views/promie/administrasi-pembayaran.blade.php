@@ -12,13 +12,14 @@
     <style>
         body { background-color: #f8f9fa; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
 </head>
 <body>
 
 <div class="container my-4">
     <div class="p-4 bg-white rounded shadow-sm">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h3 class="fw-bold mb-0">Manajemen Administrasi & Pembayaran</h3>
+            <h3 class="fw-bold mb-0">Administrasi Pembayaran</h3>
             <a href="{{ url('/dashboard') }}" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-arrow-left me-1"></i> Kembali
             </a>
@@ -80,7 +81,13 @@
                                     @endif
                                 </td>
                                 <td class="text-danger fw-bold main-sisa-tagihan">Rp 0</td>
-                                <td>{{ $santri->tanggal_bayar ?? '-' }}</td>
+                                <td>
+                                    @if(!empty($santri->tanggal_bayar))
+                                        {{ \Carbon\Carbon::parse($santri->tanggal_bayar)->format('d-m-Y') }}
+                                    @else
+                                        <span class="text-muted small">Belum diisi</span>
+                                    @endif
+                                </td>
                                 <td>
                                     <div class="btn-group btn-group-sm">
                                         <button type="button" class="btn btn-outline-primary btn-toggle-detail" data-bs-toggle="collapse" data-bs-target="#rincianRow{{ $santri->id ?? $index }}">
@@ -111,6 +118,28 @@
                                                     </h5>
                                                     <button type="button" class="btn-close" data-bs-toggle="collapse" data-bs-target="#rincianRow{{ $santri->id ?? $index }}"></button>
                                                 </div>
+
+                                                <div class="row g-3 mb-3">
+    @php
+        $tanggalBayarLama = $santri->tanggal_bayar ? \Carbon\Carbon::parse($santri->tanggal_bayar) : null;
+    @endphp
+    <div class="col-md-2">
+        <label class="form-label small fw-bold text-secondary">Tanggal</label>
+        <input type="text" name="tanggal_bayar_hari" class="form-control form-control-sm" inputmode="numeric" maxlength="2" placeholder="dd" value="{{ old('tanggal_bayar_hari', $tanggalBayarLama?->format('d')) }}">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label small fw-bold text-secondary">Bulan</label>
+        <input type="text" name="tanggal_bayar_bulan" class="form-control form-control-sm" inputmode="numeric" maxlength="2" placeholder="mm" value="{{ old('tanggal_bayar_bulan', $tanggalBayarLama?->format('m')) }}">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label small fw-bold text-secondary">Tahun</label>
+        <!-- Menggunakan ->year agar bersih dari titik -->
+        <input type="text" name="tanggal_bayar_tahun" class="form-control form-control-sm" inputmode="numeric" maxlength="4" placeholder="yyyy" value="{{ old('tanggal_bayar_tahun', $tanggalBayarLama ? str_replace('.', '', $tanggalBayarLama->year) : '') }}">
+    </div>
+    <div class="col-md-6 d-flex align-items-end">
+        <div class="form-text small">Contoh isi: tanggal <strong>21</strong>, bulan <strong>08</strong>, tahun <strong>2026</strong>.</div>
+    </div>
+</div>
 
                                                 <div class="table-responsive">
                                                     <table class="table table-bordered border-secondary border-2 mb-3 align-middle bg-white rincian-table">

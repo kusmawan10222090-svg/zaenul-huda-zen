@@ -11,6 +11,7 @@
         .section-title { background-color: #e8f5e9; color: #198754; padding: 10px 15px; font-weight: bold; border-left: 5px solid #198754; margin-top: 25px; margin-bottom: 20px; border-radius: 0 4px 4px 0; }
         .required-star { color: #dc3545; margin-left: 3px; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
 </head>
 <body>
 

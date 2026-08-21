@@ -16,6 +16,7 @@ use App\Http\Controllers\InformasiController;
 use App\Http\Controllers\AdministrasiController;
 use App\Http\Controllers\StrukturAdminController;
 use App\Http\Controllers\AdminController;
+
 /*
 |--------------------------------------------------------------------------
 | 1. HALAMAN UTAMA / BERANDA PONPES
@@ -399,25 +400,12 @@ Route::group([], function () {
 
     Route::get('/setting-pengumuman', [DashboardAdminController::class, 'settingPengumuman'])->name('admin.setting-pengumuman');
     Route::post('/setting-pengumuman/update', [DashboardAdminController::class, 'updateSaklar'])->name('admin.update-saklar');
-
     Route::post('/admin/santri/update-status-ujian/{id}', [DashboardAdminController::class, 'updateStatusUjian'])->name('admin.update-status-ujian');
-
-    Route::get('/kelas', function() use ($bukanAdmin) {
-        if ($bukanAdmin()) return redirect('/login-admin')->with('gagal', 'Silakan login terlebih dahulu.');
-        return app(CalonSantriController::class)->kelas();
-    });
-
-    Route::get('/pembagian-kelas', function() use ($bukanAdmin) {
-        if ($bukanAdmin()) return redirect('/login-admin')->with('gagal', 'Silakan login terlebih dahulu.');
-        return app(CalonSantriController::class)->pembagianKelas();
-    });
 
     Route::get('/admin/laporan-pengumuman', function() use ($bukanAdmin) {
     if ($bukanAdmin()) return redirect('/login-admin')->with('gagal', 'Silakan login terlebih dahulu.');
     return app(CalonSantriController::class)->laporanPengumuman();
-});
-    
-    
+}); 
     Route::get('/admin/verifikasi-kartu', function() use ($bukanAdmin) {
         if ($bukanAdmin()) return redirect('/login-admin')->with('gagal', 'Silakan login terlebih dahulu.');
         return app(DashboardAdminController::class)->indexVerifikasiKartu(request());
@@ -454,6 +442,8 @@ Route::get('/struktur/santriyah', [StrukturController::class, 'santriyah'])->nam
 Route::get('/promie/struktur-admin', [StrukturController::class, 'indexAdmin'])->name('struktur.admin');
 Route::post('/promie/struktur-store', [StrukturController::class, 'store'])->name('struktur.store');
 Route::put('/promie/struktur-update', [StrukturController::class, 'update'])->name('struktur.update');
+Route::get('/admin/seleksi-kelas', [AdminController::class, 'seleksiKelas'])->name('admin.seleksi.kelas');
+Route::patch('/admin/santri/{id}/update-tes', [AdminController::class, 'updateTesSantri'])->name('admin.santri.updateTes');
 });
 
 /*

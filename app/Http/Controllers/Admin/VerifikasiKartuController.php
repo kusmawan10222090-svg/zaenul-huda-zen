@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\CalonSantri; 
 use Illuminate\Support\Facades\Schema;
+use Carbon\Carbon;
 
 class VerifikasiKartuController extends Controller
 {
@@ -61,7 +62,6 @@ class VerifikasiKartuController extends Controller
 
         if ($peserta) {
             $peserta->setAttribute('no_peserta', 'PSB-2026-' . str_pad($peserta->id ?? 1, 4, '0', STR_PAD_LEFT));
-            $peserta->setAttribute('status_kartu', session('status_verifikasi_id_' . $peserta->id, 'belum'));
             if (empty($peserta->foto)) {
                 $peserta->setAttribute('foto', 'https://raw.githubusercontent.com/twbs/icons/main/icons/person-bounding-box.svg');
             }
@@ -75,8 +75,23 @@ class VerifikasiKartuController extends Controller
         $peserta = CalonSantri::find($id);
         $nama = $peserta ? $peserta->nama : '-';
 
-        // Simpan status ke session
-        session(['status_verifikasi_id_' . $id => $request->status]);
+        if ($peserta) {
+            if ($request->status === 'sudah') {
+                $waktuSekarang = Carbon::now('Asia/Jakarta');
+
+                $peserta->status_kartu = 'sudah';
+                $peserta->status_verifikasi = 'terverifikasi';
+                $peserta->tgl_scan = $waktuSekarang->toDateString();
+                $peserta->jam_scan = $waktuSekarang->toTimeString();
+            } else {
+                $peserta->status_kartu = 'belum';
+                $peserta->status_verifikasi = 'belum verifikasi';
+                $peserta->tgl_scan = null;
+                $peserta->jam_scan = null;
+            }
+
+            $peserta->save();
+        }
 
         // Redirect dengan format nomor peserta
         $redirectSearch = 'PSB-2026-' . str_pad($id, 4, '0', STR_PAD_LEFT);

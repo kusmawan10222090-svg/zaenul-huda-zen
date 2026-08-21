@@ -2,11 +2,12 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=1200">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $set->nama_ponpes }} - Beranda</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
 
 <style>
         html {
@@ -485,22 +486,13 @@
     </div>
 </section>
 
-<footer class="bg-dark text-white pt-5 pb-3">
-    <div class="container text-center">
-        <h4 class="fw-bold text-warning mb-3">
-            {{ strtoupper($set->nama_ponpes) }}
-        </h4>
-
-        <p class="text-secondary small mb-4">
-            {{ $set->alamat }} - Telp: {{ $set->no_telp }}
-        </p>
-
-        <hr class="border-secondary opacity-25">
-
-        <p class="text-secondary mb-0 small">
-            &copy; 2026 {{ $set->nama_ponpes }}
-        </p>
-    </div>
+<footer style="background-color: #212529; color: #ffc107; padding: 20px; text-align: center;">
+    <h3 style="margin-bottom: 10px;">YAYASAN PENDIDIKAN PONDOK PESANTREN ZAENUL HUDA ZEN</h3>
+    <p style="margin: 5px 0;">TKA - TPA - DTA - Salafi</p>
+    <p style="margin: 5px 0;">Akta Notaris: No. 45/EN/NOT/V/2012 (Ny. Emma Nurohima, S.H)</p>
+    <p style="margin: 5px 0;">Sekretariat: Jl. Raya Timur Gg. Idi Rt. 001/005 Kudang, Cipakat, Singaparna, Tasikmalaya 46417</p>
+    <hr style="border-top: 1px solid #444; margin: 15px 0;">
+    <p style="font-size: 0.8em; color: #ccc;">&copy; 2026 Pesantren Zaenul Huda Zen</p>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

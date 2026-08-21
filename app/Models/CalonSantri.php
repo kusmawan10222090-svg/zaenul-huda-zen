@@ -55,6 +55,7 @@ class CalonSantri extends Model
         'status_kartu',
         'tgl_scan',
         'jam_scan',
+        'tanggal_bayar',
         'petugas',
         'status_verifikasi',
         'waktu_verifikasi'

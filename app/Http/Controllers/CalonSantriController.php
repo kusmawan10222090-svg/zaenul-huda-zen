@@ -302,7 +302,10 @@ class CalonSantriController extends Controller
                 $santri->alasan_pindah         = '-';
             }
 
-            $santri->status = 'pending';
+           // HANYA ubah ke pending jika statusnya BUKAN 'disetujui'
+            if ($santri->status !== 'disetujui') {
+                $santri->status = 'pending';
+            }
             $santri->save();
 
             if ($apakahSantriPerbaikan) {

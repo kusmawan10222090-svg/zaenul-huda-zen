@@ -57,6 +57,7 @@
             margin: 5px;
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
 </head>
 <body class="bg-light">
 
@@ -209,7 +210,17 @@
                                         <td style="padding: 4px 0; width: 130px;" class="text-muted small fw-semibold">Status Daftar</td>
                                         <td style="padding: 4px 8px;" class="text-muted">:</td>
                                         <td style="padding: 4px 0;" class="text-secondary fw-semibold">
-                                            {{ $peserta->status_pendaftaran ?? 'Terdaftar' }}
+                                            @php
+                                                $statusDaftar = strtolower($peserta->status ?? '');
+                                                $labelStatusDaftar = [
+                                                    'disetujui' => 'Disetujui',
+                                                    'pending' => 'Belum Disetujui',
+                                                    'menunggu' => 'Belum Disetujui',
+                                                    'proses' => 'Belum Disetujui',
+                                                    'ditolak' => 'Ditolak',
+                                                ][$statusDaftar] ?? ($peserta->status ? ucfirst($peserta->status) : 'Terdaftar');
+                                            @endphp
+                                            {{ $labelStatusDaftar }}
                                         </td>
                                     </tr>
                                     @php $statusKartu = $peserta->status_kartu ?? 'belum'; @endphp
